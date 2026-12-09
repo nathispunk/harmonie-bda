@@ -1,0 +1,52 @@
+import os
+from pymongo import MongoClient
+from dotenv import load_dotenv
+
+load_dotenv()
+client = MongoClient(os.getenv("MONGO_URI_ADMIN", "mongodb://localhost:27017/"))
+db = client["harmonie_db"]
+
+col_canciones = db["canciones"]
+col_playlists = db["playlists"]
+
+def obtener_ids_por_titulos(lista_titulos: list) -> list:
+    """Busca cada canción por título en MongoDB y devuelve su ObjectId real."""
+    ids = []
+    for titulo in lista_titulos:
+        cancion = col_canciones.find_one({"titulo": titulo}, {"_id": 1})
+        if cancion:
+            ids.append(cancion["_id"])
+        else:
+            print(f"Aviso: No se encontró la canción '{titulo}' en la BD.")
+    return ids
+
+if __name__ == "__main__":
+    try:
+        col_playlists.delete_many({})
+
+        playlists_creadas = [
+            {
+                "nombre": "Clásicos para carretera",
+                "creador": "USUARIO_1",  # Debe coincidir con el campo 'usuario' de 02_cargar_usuarios.py
+                "privacidad": "publica",
+                "canciones_ids": obtener_ids_por_titulos([
+                    "More Than a Feeling",
+                    "Time After Time"
+                ])
+            },
+            {
+                "nombre": "Mix privado de estudio",
+                "creador": "USUARIO_1",
+                "privacidad": "privada",
+                "canciones_ids": obtener_ids_por_titulos([
+                    "More Than a Feeling"
+                ])
+            }
+        ]
+
+        res = col_playlists.insert_many(playlists_creadas)
+        print(f"Playlists listas: {len(res.inserted_ids)} creadas y enlazadas.")
+    except Exception as e:
+        print(f"Error al cargar playlists: {e}")
+    finally:
+        client.close()

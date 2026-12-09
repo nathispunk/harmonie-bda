@@ -1,0 +1,72 @@
+import os
+import pandas as pd
+import numpy as np
+from pymongo import MongoClient
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Conexión para poblar el catálogo
+MONGO_URI = os.getenv("MONGO_URI_ADMIN", "mongodb://localhost:27017/")
+client = MongoClient(MONGO_URI)
+db = client["harmonie_db"]
+col_canciones = db["canciones"]
+
+def convertir_duracion_a_segundos(valor: str) -> int:
+   #Corregir el formato que Excel no puede modificar
+   # día, hora:minutos:segundos a segundos
+
+    dias, tiempo = str(valor).split(".")
+    horas, minutos, segundos = map(int, tiempo.split(":"))
+    return int(dias) * 86400 + horas * 3600 + minutos * 60 + segundos
+
+def extraer_anio(fecha):
+    # Toma los primeros 4 dígitos de Album Date como entero, o None si está vacio
+    if pd.isna(fecha):
+        return None
+    return int(str(fecha)[:4])
+
+def cargar_catalogo():
+    ruta_csv = os.path.join("data", "Catalogo.csv")
+    df = pd.read_csv(ruta_csv)
+
+    # limpieza
+    df["duracion_seg"] = df["Duracion_Limpia"].apply(convertir_duracion_a_segundos)
+    df["anio"] = df["Album Date"].apply(extraer_anio)
+    df["es_explicita"] = df["Explicit"].str.lower() == "yes"
+
+    # Renombrar columnas
+    df_limpio = pd.DataFrame({
+        "titulo": df["Song"],
+        "artista": df["Artist"],
+        "album": df["Album"],
+        "anio": df["anio"],
+        "duracion_seg": df["duracion_seg"],
+        "popularidad": df["Popularity"],
+        "bpm": df["BPM"],
+        "tonalidad": df["Key"],
+        "es_explicita": df["es_explicita"],
+        "spotify_id": df["Spotify Track Id"],
+        "isrc": df["ISRC"],
+        "reproducciones": df["Popularity"]
+    })
+
+    # Reemplazar NaN por None
+    df_limpio = df_limpio.replace({np.nan: None})
+    catalogo_canciones = df_limpio.to_dict(orient="records")
+
+    # Limpiar colecciones e insertar
+    col_canciones.delete_many({})
+    col_canciones.create_index("isrc", unique=True)
+    col_canciones.create_index([("titulo", 1), ("artista", 1)])
+
+    res = col_canciones.insert_many(catalogo_canciones)
+    print(f"Catálogo creado: {len(res.inserted_ids)} canciones insertadas en 'harmonie_db'.")
+
+if __name__ == "__main__":
+    try:
+        cargar_catalogo()
+    except Exception as e:
+        print(f"Error al cargar el catálogo: {e}")
+    finally:
+        client.close()
