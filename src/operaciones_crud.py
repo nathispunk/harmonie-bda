@@ -1,3 +1,6 @@
+# ╴╴╴╴╴⊹ꮺ˚ ╴╴╴╴╴⊹˚ ╴╴╴╴˚ೃ ╴╴
+# Operaciones CRUD para el manejo de la base
+
 from bson.objectid import ObjectId
 from pymongo.errors import DuplicateKeyError
 try:
@@ -10,16 +13,16 @@ col_usuarios = db["usuarios"]
 col_canciones = db["canciones"]
 col_playlists = db["playlists"]
 
-# ==============================================================================
-# 1. OPERACIONES DE USUARIOS (Login, Registro y Comunidad)
-# ==============================================================================
+# =====================================================
+# Usuarios (login, registro)
+# =====================================================
 
 def obtener_todos_los_usuarios() -> list:
-    """Devuelve la lista de perfiles para el desplegable del Login y Amigos."""
+    # lista de perfiles para el desplegable del login y sección de amigos.
     return list(col_usuarios.find({}, {"password": 0}))
 
 def validar_login(usuario: str, password: str) -> dict | None:
-    """Verifica credenciales en texto plano y devuelve el perfil sin contraseña."""
+    # Verifica credenciales en texto plano (el súper protocolo de seguridad cuántica multi pipeline) y devuelve el perfil sin contraseña
     user_doc = col_usuarios.find_one({"usuario": usuario, "password": password})
     if user_doc:
         user_doc.pop("password", None)
@@ -27,12 +30,13 @@ def validar_login(usuario: str, password: str) -> dict | None:
     return None
 
 def registrar_usuario(usuario: str, nombre: str, password: str, bio: str = "") -> tuple[bool, str]:
-    """Crea un usuario nuevo con avatar por defecto. Controla duplicados."""
+    # Crea un usuario nuevo con el avatar por defecto
+    # Revisa que no haya duplicados
     nuevo_usuario = {
         "usuario": usuario.strip().lower(),
         "nombre": nombre.strip(),
         "password": password,
-        "icono": "src/assets/avatars/default.png",
+        "icono": "src/assets/avatars/avatar4.jpg",
         "bio": bio.strip() or "Nuevo miembro en Harmonie."
     }
     try:
@@ -43,12 +47,12 @@ def registrar_usuario(usuario: str, nombre: str, password: str, bio: str = "") -
     except Exception as e:
         return False, f"Error al registrar usuario: {e}"
 
-# ==============================================================================
-# 2. OPERACIONES DEL CATÁLOGO DE CANCIONES (Búsqueda, Reproducción, Insert)
-# ==============================================================================
+# =====================================================
+# Operaciones del catálogo (búsqueda, insert)
+# =====================================================
 
 def buscar_canciones(texto_busqueda: str = "", ordenar_por: str = "titulo_asc", limite: int = 100) -> list:
-    """Busca por título, artista o álbum usando $regex y ordena resultados."""
+    # Busca por título, artista o álbum usando $regex y ordena resultados
     filtro = {}
     if texto_busqueda.strip():
         regex = {"$regex": texto_busqueda.strip(), "$options": "i"}
@@ -67,7 +71,7 @@ def buscar_canciones(texto_busqueda: str = "", ordenar_por: str = "titulo_asc", 
     return list(cursor)
 
 def incrementar_reproduccion(id_cancion: str) -> bool:
-    """Suma +1 al contador de reproducciones de una canción ($inc)."""
+    # Suma +1 al contador de reproducciones de una canción
     res = col_canciones.update_one(
         {"_id": ObjectId(id_cancion)},
         {"$inc": {"reproducciones": 1}}
@@ -75,7 +79,7 @@ def incrementar_reproduccion(id_cancion: str) -> bool:
     return res.modified_count > 0
 
 def agregar_cancion_catalogo(titulo: str, artista: str, album: str, anio: int, duracion_seg: int, es_explicita: bool = False) -> tuple[bool, str]:
-    """Permite a cualquier usuario logueado añadir una canción nueva al catálogo."""
+    # Permite a cualquier usuario logueado añadir una canción nueva al catálogo
     # Obtener el siguiente csv_index disponible
     ultima = col_canciones.find_one(sort=[("csv_index", -1)])
     siguiente_index = (ultima["csv_index"] + 1) if ultima and "csv_index" in ultima else 3000
@@ -100,25 +104,25 @@ def agregar_cancion_catalogo(titulo: str, artista: str, album: str, anio: int, d
     except Exception as e:
         return False, f"Error al agregar canción: {e}"
 
-# ==============================================================================
-# 3. OPERACIONES DE PLAYLISTS (CRUD con control de dueño y privacidad)
-# ==============================================================================
+# =====================================================
+# Playlists
+# =====================================================
 
 def obtener_playlists_usuario(usuario: str, solo_publicas: bool = False) -> list:
-    """Trae todas las playlists de un usuario (o solo las públicas si es un amigo)."""
+    # Trae todas las playlists de un usuario (o solo las públicas si es un amigo).
     filtro = {"creador": usuario}
     if solo_publicas:
         filtro["privacidad"] = "publica"
     return list(col_playlists.find(filtro))
 
 def obtener_detalles_canciones_playlist(lista_ids: list) -> list:
-    """Recibe una lista de ObjectId y devuelve los documentos completos de esas canciones."""
+    # Recibe una lista de OID y devuelve los documentos completos de esas canciones
     if not lista_ids:
         return []
     return list(col_canciones.find({"_id": {"$in": lista_ids}}))
 
 def crear_playlist(nombre: str, creador: str, privacidad: str = "publica") -> tuple[bool, str]:
-    """Crea una nueva playlist vacía para el usuario logueado."""
+    # Crea una nueva playlist vacía para el usuario actual
     if not nombre.strip():
         return False, "El nombre de la playlist no puede estar vacío."
     nueva_pl = {
@@ -131,7 +135,7 @@ def crear_playlist(nombre: str, creador: str, privacidad: str = "publica") -> tu
     return True, f"Playlist '{nombre}' creada."
 
 def agregar_cancion_a_playlist(id_playlist: str, creador: str, id_cancion: str) -> bool:
-    """Añade una canción usando $addToSet (evita duplicados) solo si el usuario es el dueño."""
+    # Añade una canción usando $addToSet (evita duplicados) *solo si el usuario es el dueño
     res = col_playlists.update_one(
         {"_id": ObjectId(id_playlist), "creador": creador},
         {"$addToSet": {"canciones_ids": ObjectId(id_cancion)}}
@@ -139,7 +143,7 @@ def agregar_cancion_a_playlist(id_playlist: str, creador: str, id_cancion: str) 
     return res.modified_count > 0
 
 def quitar_cancion_de_playlist(id_playlist: str, creador: str, id_cancion: str) -> bool:
-    """Elimina una canción de la playlist usando $pull solo si el usuario es el dueño."""
+    # Elimina una canción de la playlist usando $pull *solo si el usuario es el dueño
     res = col_playlists.update_one(
         {"_id": ObjectId(id_playlist), "creador": creador},
         {"$pull": {"canciones_ids": ObjectId(id_cancion)}}
@@ -147,7 +151,7 @@ def quitar_cancion_de_playlist(id_playlist: str, creador: str, id_cancion: str) 
     return res.modified_count > 0
 
 def cambiar_privacidad_playlist(id_playlist: str, creador: str, nueva_privacidad: str) -> bool:
-    """Alterna entre 'publica' y 'privada' verificando propiedad."""
+    # Redundante, se puede cambiar la privacidad de una playlist y revisa que el creador coincida
     res = col_playlists.update_one(
         {"_id": ObjectId(id_playlist), "creador": creador},
         {"$set": {"privacidad": nueva_privacidad}}
@@ -155,10 +159,10 @@ def cambiar_privacidad_playlist(id_playlist: str, creador: str, nueva_privacidad
     return res.modified_count > 0
 
 def eliminar_playlist(id_playlist: str, creador: str) -> bool:
-    """Borra la playlist completa solo si pertenece al usuario logueado."""
+    # Borra la playlist completa solo si pertenece al usuario en sesión
     res = col_playlists.delete_one({"_id": ObjectId(id_playlist), "creador": creador})
     return res.deleted_count > 0
 
 if __name__ == "__main__":
     print("Usuarios encontrados:", len(obtener_todos_los_usuarios()))
-    print("Canciones encontradas:", len(buscar_canciones(limite=5)))
+    print("Canciones encontradas:", len(buscar_canciones(limite=5)))  #Solo para verificar

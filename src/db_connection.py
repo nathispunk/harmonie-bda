@@ -1,3 +1,6 @@
+# ╴╴╴╴╴⊹ꮺ˚ ╴╴╴╴╴⊹˚ ╴╴╴╴˚ೃ ╴╴
+# Conexión hacia MongoDB Atlas
+
 import os
 import streamlit as st
 from pymongo import MongoClient
@@ -8,10 +11,8 @@ load_dotenv()
 
 @st.cache_resource
 def obtener_bd():
-    """
-    Establece y almacena en caché la conexión con MongoDB Atlas
-    usando el usuario técnico de la aplicación (rol readWrite).
-    """
+    # Establece y almacena en caché la conexión con MongoDB Atlas
+    
     uri = os.getenv("MONGO_URI_APP")
     if not uri:
         st.error("No se encontró MONGO_URI_APP en el archivo .env.")
@@ -19,7 +20,7 @@ def obtener_bd():
 
     try:
         client = MongoClient(uri, serverSelectionTimeoutMS=5000)
-        # Verificar que el clúster responde
+        # Verificar que el cluster si responde
         client.admin.command("ping")
         return client["harmonie_db"]
     except (ConnectionFailure, ServerSelectionTimeoutError) as e:

@@ -14,25 +14,25 @@ col_usuarios = db["usuarios"]
 # Usuarios creados previamente
 
 usuarios_iniciales = [
-    {
-        "usuario": "Nath",                
-        "nombre": "nathispunk",     
+    {                
+        "nombre": "Nath",
+        "usuario": "nathispunk",   
         "password": "CLAVE_1",                     
-        "icono": "src/assets/avatars/avatar1.png",
+        "icono": "src/assets/avatars/avatar1.jpg",
         "bio": "⊙⊝⊜"
     },
     {
-        "usuario": "Luisa Fernanda",       
-        "nombre": "lufermibu",
+        "nombre": "Luisa Fernanda",
+        "usuario": "lufermibu",
         "password": "CLAVE_2",
-        "icono": "src/assets/avatars/avatar2.png",
+        "icono": "src/assets/avatars/avatar2.jpg",
         "bio": "I am so evolved, now I ask for more."
     },
-    {
-        "usuario": "USUARIO_3",                    
-        "nombre": "NOMBRE_COMPLETO_3",             
+    {                 
+        "nombre": "Vlady",
+        "usuario": "vladytrash",               
         "password": "CLAVE_3",
-        "icono": "src/assets/avatars/avatar3.png",
+        "icono": "src/assets/avatars/avatar3.jpg",
         "bio": "system.out.print('hola')"
     }
 ]
