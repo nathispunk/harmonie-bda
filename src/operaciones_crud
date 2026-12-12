@@ -158,4 +158,4 @@ def eliminar_playlist(id_playlist: str, creador: str) -> bool:
 
 if __name__ == "__main__":
     print("Usuarios encontrados:", len(obtener_todos_los_usuarios()))
-    print("Canciones encontradas:", len(buscar_canciones(limite=5)))
+    print("Canciones encontradas:", len(buscar_canciones(limite=5))) # Solo 5 para probar
